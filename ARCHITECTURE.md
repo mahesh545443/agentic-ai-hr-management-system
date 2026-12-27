@@ -47,8 +47,8 @@ Each part has one matching Azure service, so most of the code stays the same.
 
 | Part | Prototype | Production | What changes |
 | --- | --- | --- | --- |
-| LLM | OpenAI API, with Gemini as an option | Azure OpenAI in Microsoft Foundry | Settings |
-| Agent | One container | Container Apps, API and worker | Queue in front of the graph |
+| LLM | OpenAI API, with Gemini or a local model as options | Azure OpenAI in Microsoft Foundry | Settings |
+| Agent | One service | Container Apps, API and worker | Queue in front of the graph |
 | Session memory | SQLite file | PostgreSQL | LangGraph checkpointer |
 | Policy search | Chroma and BM25 | Azure AI Search | Inside `rag/retrieve.py` |
 | HR data | SQLite | Azure Database for PostgreSQL | Connection string and migrations |
@@ -68,7 +68,7 @@ The model is an Azure OpenAI deployment in Microsoft Foundry. The LangGraph agen
 ### How it works
 
 - **No keys.** The agent signs in to Foundry with a managed identity, which is an Azure-made account for a program. The prototype calls OpenAI with an API key, so moving to Azure changes the model settings and not the agent's logic.
-- **A small model first.** Each step is a short decision or a short answer. We start with a small current model `gpt-5.4-mini` [[1]](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure), which Azure prices for Data Zone use in Central India [[2]](https://prices.azure.com/api/retail/prices), and move up only if our own scenario tests fail.
+- **The same model in both places.** The prototype uses `gpt-6.2-sol` at low reasoning effort [[1]](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure). Azure lists a Data Zone price for it in South India but not in Central India [[2]](https://prices.azure.com/api/retail/prices), so the model is deployed there and everything else stays in Central India.
 - **Long runs do not hold a web request open.** Container Apps ends an HTTP request after 240 seconds [[3]](https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview). So `POST /chat` returns a run ID, and a worker does the job. This is a change from the prototype, where the call waits for the answer.
 - **Waiting costs nothing.** LangGraph saves its state in PostgreSQL after each step. When a leave request needs a yes, the run stops and any worker can continue it hours later.
 - **The loop has a limit.** After eight tool rounds the agent stops and says what it could not finish.
@@ -88,7 +88,7 @@ The model is an Azure OpenAI deployment in Microsoft Foundry. The LangGraph agen
 | --- | --- |
 | Scalability | Workers grow with the queue, from 1 to 10. The model's token quota is the real ceiling, so API Management shares it fairly between users. |
 | Security and personal data | The model receives an employee ID and only the fields it needs. Names and email addresses are removed before the model is called. |
-| Latency | Most of the wait is the model. A small model, short prompts and parallel tool calls help most. |
+| Latency | Most of the wait is the model. Low reasoning effort, short prompts and parallel tool calls help most. The hop to South India is small beside that. |
 | Running effort | No servers to patch. Model versions do retire, so the scenario tests run before each upgrade. |
 | Cost | Paid per token. Eight rounds is the most one question can spend, and unused workers scale down. |
 
@@ -115,9 +115,9 @@ Policies live in Blob Storage, with old versions kept. Azure AI Search indexes t
 
 | We chose | Because | Instead of |
 | --- | --- | --- |
-| Azure AI Search, Basic tier | Keyword search, vectors, rank merging and change tracking in one service. Available with semantic ranking in Central India [[11]](https://learn.microsoft.com/en-us/azure/search/search-region-support) | **pgvector in our PostgreSQL:** the cheapest option and enough for four short policies, but we would build indexing and ranking ourselves. **Cosmos DB vector search:** adds a database with no other use here. **Chroma on a container:** its files are not shared between replicas. |
+| Azure AI Search, Basic tier | Keyword search, vectors, rank merging and change tracking in one service. Available with semantic ranking in Central India [[11]](https://learn.microsoft.com/en-us/azure/search/search-region-support) | **pgvector in our PostgreSQL:** the cheapest option and enough for five short policies, but we would build indexing and ranking ourselves. **Cosmos DB vector search:** adds a database with no other use here. **Chroma on a container:** its files are not shared between replicas. |
 | Blob Storage | Versions, soft delete and change events are built in | **SharePoint:** familiar to HR, and a good later source, but permissions and indexing are harder to control. |
-| Embeddings from Foundry (`text-embedding-3-small`) | Same identity, network and bill as the main model | **`bge-small` inside the container:** free and used in the prototype, but it makes every image larger and slows the start. |
+| Embeddings from Foundry (`text-embedding-3-small`) | Same identity, network and bill as the main model | **`all-MiniLM-L6-v2` inside the container:** free, and used in the prototype through Chroma, but it makes every image larger and slows the start. |
 
 
 ### The five checks
@@ -131,7 +131,7 @@ Policies live in Blob Storage, with old versions kept. Azure AI Search indexes t
 | Cost | The tier is a fixed hourly price, used or not. Two replicas are needed for the uptime promise on searches [[12]](https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity). |
 
 
-**What we give up.** AI Search is the easiest cost to challenge. With four policies, pgvector would do. We choose AI Search because more documents, languages and access rules are the most likely growth, and moving later means re-testing every answer.
+**What we give up.** AI Search is the easiest cost to challenge. With five policies, pgvector would do. We choose AI Search because more documents, languages and access rules are the most likely growth, and moving later means re-testing every answer.
 
 ## 3. HR APIs and database
 
@@ -169,7 +169,7 @@ The FastAPI service runs on Container Apps behind Azure API Management. Records 
 | Cost | The standby doubles the compute price. Test environments use the small Burstable tier with no standby. |
 
 
-**What we give up.** API Management costs about $700 a month, a lot for four endpoints. It pays off when payroll or a mobile app also calls the HR API. Until then, it is the first item to remove on a tight budget.
+**What we give up.** API Management costs about $700 a month, a lot for four endpoints. It pays off when payroll or a mobile app also calls the HR API. Until then, it is the first service to remove on a tight budget.
 
 ## 4. Attrition model
 
@@ -177,7 +177,7 @@ The FastAPI service runs on Container Apps behind Azure API Management. Records 
 
 **Services:** Azure ML registry, managed online endpoint, model monitoring
 
-Azure ML stores each model version, serves it from a private managed online endpoint, and compares live inputs with the training data on a schedule.
+Azure Machine Learning (Azure ML) stores each model version, serves it from a private managed online endpoint, and compares live inputs with the training data on a schedule.
 
 ### How it works
 
@@ -304,7 +304,7 @@ We assume that a harmful prompt will one day reach the model. So limits on what 
 
 | Failure | What happens |
 | --- | --- |
-| Model is slow or down | Two quick retries, then a clear message. A second deployment in another region takes over if the outage lasts. |
+| Model is slow or down | Two quick retries, then the rule-based basic mode answers and says so. A second deployment takes over if the outage lasts. |
 | HR API is down | The agent says it cannot reach HR records. It never guesses a balance. |
 | Search is down | The agent answers the data part and says the policy could not be checked. |
 | A worker stops halfway | The message returns to the queue and another worker continues from the last saved step. |
@@ -325,32 +325,33 @@ We assume that a harmful prompt will one day reach the model. So limits on what 
 
 About 22,000 questions a month. If a question takes three model calls and about 12,000 input and 1,200 output tokens in total, that is 264 million input and 26 million output tokens. These are planning guesses. The first week of real traces replaces them.
 
-The table uses Microsoft's public prices for Central India, in US dollars, for a 730-hour month [[2]](https://prices.azure.com/api/retail/prices).
+The table uses Microsoft's public prices in US dollars for a 730-hour month [[2]](https://prices.azure.com/api/retail/prices). The model is priced in South India and the rest in Central India.
 
 | Service | Size | A month, about |
 | --- | --- | --- |
+| Model tokens | 264M in, 26.4M out, `gpt-6.2-sol` Data Zone, South India | $950 |
 | API Management | 1 Standard v2 unit | $700 |
 | PostgreSQL | 2 vCores and 128 GB, doubled for the standby | $400 |
-| Model tokens | 264M in, 26.4M out, `gpt-5.4-mini` Data Zone | $380 |
 | Front Door | Premium base fee | $330 |
-| Container Apps | 5 vCPU and 10 GB always on, busy 20% of the time, plus the private entry point | $250 |
+| Container Apps | 5 vCPU and 10 GB always on, 20% busy, private entry point | $250 |
 | AI Search | 2 Basic replicas | $190 |
 | Attrition endpoint | 3 F2s v2 machines | $190 |
 | Logs | 30 GB, first 5 GB free | $80 |
 | Private endpoints | 10 endpoints | $70 |
 | Container Registry | Premium, needed for private access | $50 |
-| Total | Production only | **$2,640** |
+| Total | Production only | **$3,210** |
 
-That is about $0.12 a question. Most of the bill is fixed: the model is only 14% of it. Not counted: tax, data transfer, database copies in South India, test environments, and small items such as Key Vault, storage and the queue. One-year commitments can lower the database and machine prices.
+That is about $0.15 a question. The model is 30% of the bill, and most of the rest is fixed. Reusing repeated prompt text can lower the model cost. Not counted: tax, data transfer, database copies in South India, test environments, and small items such as Key Vault. One-year commitments can lower the database and machine prices.
 
 ### If the budget is tight, cut in this order
 
 | Order | Change | What we lose | Safe when |
 | --- | --- | --- | --- |
-| 1 | Remove API Management, save about $700 | Move limits into the HR API and agent | Only one app calls the HR API |
-| 2 | Serve the model from a Container App, save up to $190 | Build input logging ourselves | Few scores are requested each day |
-| 3 | Use pgvector and drop AI Search, save about $190 | Build indexing ourselves | The library stays under about 50 short documents |
-| 4 | Change Front Door Premium to Application Gateway | Lose the global edge | All users are in one region |
+| 1 | Use `gpt-5.4-mini` (saves $570) | May handle long questions less well | It passes all our scenario tests |
+| 2 | Remove API Management (saves $700) | Move limits into the HR API and agent | Only one app calls the HR API |
+| 3 | Serve the model from a Container App (saves $190) | Build input logging ourselves | Few scores are requested |
+| 4 | Use pgvector and drop AI Search (saves $190) | Build indexing ourselves | The library stays under about 50 short documents |
+| 5 | Change Front Door Premium to Application Gateway | Lose the global edge | All users are in one region |
 
 Never cut these to save money: private endpoints, the tested backup, role checks in the HR API, and the confirmation before a write.
 
@@ -360,13 +361,13 @@ The public demo shows the app working. It is not the production design above, an
 
 | Part | Demo setup |
 | --- | --- |
-| Host | Azure Container Apps, scaled to zero when nobody is using it |
+| Host | One container on Azure Container Apps runs all three services. It scales to zero when nobody is using it, with one copy at most. |
 | Images | GitHub Container Registry, public, so there is no registry fee |
-| Free allowance | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month [[32]](https://azure.microsoft.com/en-us/pricing/details/container-apps/). For 1 vCPU with 2 GiB, that is 50 hours of running time. |
+| Free allowance | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month [[32]](https://azure.microsoft.com/en-us/pricing/details/container-apps/). At the demo's size, 1 vCPU with 2 GiB, that is 50 hours of running time. |
 | Data | Synthetic only. Files inside a container are lost when it stops, so data returns to the seed records. |
 | Expect | A slow first page after a quiet period, because a container must start. |
-| Not free | The OpenAI API charges per token. A low spending limit on the key keeps this small. |
-| Left out | Sign-in, private network, standby database, gateway and drift monitoring. These belong to production. |
+| Not free | The OpenAI API charges per token, so daily message limits protect the key. With no key, a rule-based basic mode answers. |
+| Left out | Sign-in (a browser cookie only keeps visitors' chats apart), private network, standby database, gateway and drift monitoring.  |
 
 
 ## What we still need to prove
@@ -375,8 +376,8 @@ These points were not confirmed while writing. Each needs a short test before bu
 
 | Point | Why it is open |
 | --- | --- |
-| The chosen model is offered in the Asia Pacific data zone from an Indian region | `gpt-5.4-mini` has a Data Zone price in Central and South India [[2]](https://prices.azure.com/api/retail/prices), but only a test deployment proves access and quota |
-| Prompt Shields is offered for our model's region | We could read only the Americas table [[33]](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/region-availability). Content Safety has a price in South India but not Central India [[2]](https://prices.azure.com/api/retail/prices) |
+| The chosen model is offered in the Asia Pacific data zone from an Indian region | `gpt-6.2-sol` has a Data Zone price in South India [[2]](https://prices.azure.com/api/retail/prices), but only a test deployment proves access and quota |
+| Prompt Shields is offered for our model's region | We could read only the Americas table [[33]](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/region-availability). Content Safety does have a price in South India, where the model runs [[2]](https://prices.azure.com/api/retail/prices) |
 | Streamlit's WebSocket works through Front Door and Private Link to Container Apps | Each part is documented, but not all three together |
 | 8 seconds for half of answers is realistic | This is a goal, not a measurement |
 
