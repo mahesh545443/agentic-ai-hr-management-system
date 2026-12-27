@@ -28,8 +28,10 @@ async def lifespan(_: FastAPI):
     setup_logging()
     get_service()
     # Load the embedding model now so that the first question is fast.
-    threading.Thread(target=get_index, daemon=True).start()
+    warm_up = threading.Thread(target=get_index, daemon=True)
+    warm_up.start()
     yield
+    warm_up.join(timeout=30)  # stopping half-way through loading would crash the native library
 
 
 app = FastAPI(title="HR Agent", description="LangGraph agent with six HR tools.", lifespan=lifespan)
