@@ -65,9 +65,9 @@ def test_parallel_read_beside_a_leave_request_runs_once(agent_api, script, hr_ap
     assert first["status"] == "NEEDS_CONFIRMATION"
     assert len(model.seen) == 1  # the model is not called again before the person decides
     final = resume(agent_api, True).json()
-    assert ran(final) == [
-        ("get_employee", "OK"), ("submit_leave_request", "WAITING"), ("save_leave_request", "OK"),
-    ]  # fmt: skip
+    # The first two run side by side, so either may finish first.
+    assert sorted(ran(final)[:2]) == [("get_employee", "OK"), ("submit_leave_request", "WAITING")]
+    assert ran(final)[2:] == [("save_leave_request", "OK")]
     assert hr_api.get("/employees/EMP-1042/leave-balance").json()["annual"]["pending"] == 3
 
 
