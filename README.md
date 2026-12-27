@@ -131,10 +131,12 @@ The search cut-off was chosen with these same questions, so expect slightly lowe
 | Model | Result on 2026-12-27 |
 | --- | --- |
 | Qwen 3.5, 4 billion parameters, running locally on a CPU | 4 of 4 passed in one run |
-| OpenAI `gpt-6.2-sol` | All four buttons answered in the app on Windows. The automatic check has not been run with it yet |
+| OpenAI `gpt-6.2-sol` | All four gave correct answers on the live link, in two rounds. The answers were read by hand; the automatic check has not been run with it |
 | Gemini `gemini-3.5-flash-lite` | Not run yet, needs a key |
 
 An earlier run with the same local model passed 3 of 4. It searched the handbook before it had the risk score, so the instructions now spell out that order. Language models vary, so run the check a few times before a demo.
+
+**Wider test on the live link** with `gpt-6.2-sol`: 44 more questions, including follow-ups, all five policies, spelling mistakes, Hindi, invalid leave requests and attempts to trick the agent. They exposed three problems: names were not accepted in place of IDs, one policy exception was missed, and a refused leave request was shortened without asking. All three were fixed, and the questions that failed were asked again and answered correctly.
 
 ## Assumptions
 
