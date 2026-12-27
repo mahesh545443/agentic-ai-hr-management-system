@@ -1,0 +1,44 @@
+# docker compose up --build     then open http://localhost:8501
+x-app: &app
+  image: agentic-ai-hr-management-system
+  env_file:
+    - path: .env
+      required: false
+  environment: &environment
+    HR_API_URL: http://hr-api:8001
+    AGENT_URL: http://agent:8002
+    HR_API_TOKEN: ${HR_API_TOKEN:-local-dev-token}
+  restart: unless-stopped
+
+services:
+  hr-api:
+    <<: *app
+    build: .
+    command: python -m uvicorn hr_api.main:app --host 0.0.0.0 --port 8001 --no-access-log
+    volumes: [hr-data:/app/storage]
+    healthcheck: &healthcheck
+      test: python -c "import urllib.request as r; r.urlopen('http://127.0.0.1:8001/health')"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  agent:
+    <<: *app
+    command: python -m uvicorn agent.main:app --host 0.0.0.0 --port 8002 --no-access-log
+    volumes: [agent-data:/app/storage]
+    depends_on:
+      hr-api: { condition: service_healthy }
+    healthcheck:
+      <<: *healthcheck
+      test: python -c "import urllib.request as r; r.urlopen('http://127.0.0.1:8002/health')"
+
+  ui:
+    <<: *app
+    command: python -m streamlit run src/ui/app.py --server.address 0.0.0.0 --server.port 8501
+    ports: ["8501:8501"]
+    depends_on:
+      agent: { condition: service_healthy }
+
+volumes:
+  hr-data:
+  agent-data:

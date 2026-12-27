@@ -1,0 +1,152 @@
+{
+  "model_version": "lr-7e837dc6",
+  "algorithm": "Logistic regression on scaled features",
+  "dataset": "IBM HR Analytics Employee Attrition (fictional people, 1,470 rows)",
+  "dataset_md5": "ad8207459e5732574372cf8ff619883f",
+  "sklearn_version": "1.10.0",
+  "rows": {
+    "train": 1176,
+    "test": 294,
+    "left_in_test": 47
+  },
+  "base_rate": 0.161,
+  "salary_band_edges": [
+    2703.0,
+    4294.0,
+    5775.0,
+    9957.0
+  ],
+  "cutoffs": {
+    "medium": 0.141,
+    "high": 0.262
+  },
+  "cross_validation": {
+    "logistic_regression": {
+      "roc_auc_mean": 0.777,
+      "roc_auc_std": 0.039
+    },
+    "gradient_boosting": {
+      "roc_auc_mean": 0.752,
+      "roc_auc_std": 0.035
+    }
+  },
+  "test": {
+    "roc_auc": 0.8,
+    "pr_auc": 0.571,
+    "brier": 0.103,
+    "at_high": {
+      "flagged": 57,
+      "precision": 0.526,
+      "recall": 0.638
+    },
+    "at_medium": {
+      "flagged": 124,
+      "precision": 0.298,
+      "recall": 0.787
+    }
+  },
+  "calibration": [
+    {
+      "predicted": 0.021,
+      "actual": 0.051
+    },
+    {
+      "predicted": 0.062,
+      "actual": 0.034
+    },
+    {
+      "predicted": 0.116,
+      "actual": 0.103
+    },
+    {
+      "predicted": 0.19,
+      "actual": 0.102
+    },
+    {
+      "predicted": 0.391,
+      "actual": 0.508
+    }
+  ],
+  "fairness": [
+    {
+      "group": "Women",
+      "people": 116,
+      "actually_left": 0.138,
+      "flagged_high": 0.207,
+      "average_score": 0.166
+    },
+    {
+      "group": "Men",
+      "people": 178,
+      "actually_left": 0.174,
+      "flagged_high": 0.185,
+      "average_score": 0.15
+    },
+    {
+      "group": "Under 35",
+      "people": 127,
+      "actually_left": 0.205,
+      "flagged_high": 0.22,
+      "average_score": 0.189
+    },
+    {
+      "group": "35 and over",
+      "people": 167,
+      "actually_left": 0.126,
+      "flagged_high": 0.174,
+      "average_score": 0.131
+    }
+  ],
+  "weights": [
+    {
+      "feature": "overtime",
+      "label": "Works overtime",
+      "weight": 0.617
+    },
+    {
+      "feature": "job_satisfaction",
+      "label": "Job satisfaction",
+      "weight": -0.326
+    },
+    {
+      "feature": "environment_satisfaction",
+      "label": "Workplace satisfaction",
+      "weight": -0.414
+    },
+    {
+      "feature": "work_life_balance",
+      "label": "Work-life balance",
+      "weight": -0.187
+    },
+    {
+      "feature": "business_travel",
+      "label": "Business travel",
+      "weight": 0.409
+    },
+    {
+      "feature": "distance_from_home_km",
+      "label": "Distance from home",
+      "weight": 0.254
+    },
+    {
+      "feature": "tenure_years",
+      "label": "Years at the company",
+      "weight": -0.666
+    },
+    {
+      "feature": "years_since_promotion",
+      "label": "Years since promotion",
+      "weight": 0.401
+    },
+    {
+      "feature": "job_level",
+      "label": "Job level",
+      "weight": -0.038
+    },
+    {
+      "feature": "salary_band",
+      "label": "Salary band",
+      "weight": -0.478
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+/* Colours
+   peacock #0B6B6B main actions   deep peacock #0C3B40 sidebar   mist #EDF6F5 panels
+   marigold #FFC94D needs a person   coral #B4432C raises risk / high   ink #14302F text   */
+
+.block-container { padding-top: 4.2rem; max-width: 1320px; }
+.stMain p, .stMain li { line-height: 1.55; }
+
+/* Sidebar */
+.brand { font-family: Bricolage, sans-serif; font-weight: 700; font-size: 1.32rem; line-height: 1.2; margin: 0 0 .4rem; }
+.side-note { font-size: .84rem; color: #BFDDDB; margin: 0; }
+[data-testid="stSidebar"] .stButton button { justify-content: flex-start; text-align: left; }
+[data-testid="stSidebar"] .stButton button p { text-align: left; }
+[data-testid="stSidebar"] .stButton button[kind="primary"], [data-testid="stSidebar"] .stButton button[kind="primary"] p { color: #14302F; font-weight: 650; }
+
+/* First screen: four large questions */
+[class*="st-key-starter"] button { justify-content: flex-start; text-align: left; padding: 1.05rem 1.15rem; min-height: 9.4rem; align-items: flex-start; border: 1.5px solid #C9DEDC; background: #fff; }
+[class*="st-key-starter"] button:hover { border-color: #0B6B6B; background: #F5FBFA; }
+[class*="st-key-starter"] button p { text-align: left; line-height: 1.45; }
+[class*="st-key-starter"] button [data-testid="stIconMaterial"] { color: #0B6B6B; font-size: 1.6rem; }
+
+/* Conversation */
+.asked { background: #0B6B6B; color: #fff; border-radius: 16px 16px 4px 16px; padding: .7rem 1rem; width: fit-content; max-width: 88%; margin-left: auto; white-space: pre-wrap; overflow-wrap: anywhere; scroll-margin-top: 5rem; }
+.verdict { font-size: .88rem; color: #45605E; margin: 0; }
+.verdict b { color: #1E6B45; } .verdict.warn b { color: #8A3420; }
+.basic { background: #FFF3D6; color: #5C3A00; border-radius: 8px; padding: .5rem .8rem; font-size: .9rem; margin: 0; }
+
+/* Steps and sources panel */
+.st-key-panel { background: #EDF6F5; border-radius: 14px; padding: 1.1rem 1.1rem 1.3rem; }
+.st-key-panel [data-testid="stExpander"] details { background: #fff; }
+[data-testid="stColumn"]:has(> div .st-key-panel) { position: sticky; top: 4.5rem; align-self: flex-start; max-height: calc(100vh - 12.5rem); overflow-y: auto; }
+.step-meta { font-size: .85rem; color: #45605E; margin: 0; }
+
+/* Confirmation card */
+.st-key-confirm { border: 2px solid #E5A500; background: #FFF9E8; border-radius: 14px; padding: 1.1rem 1.2rem; }
+dl.facts { padding: 0 !important; margin: 0 !important; display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .8rem 1.2rem; }
+.facts > div { margin: 0; padding: 0; }
+.facts dt { font-size: .85rem; color: #45605E; } .facts dt, .facts dd { margin: 0 !important; padding: 0 !important; } .facts dd { font-weight: 650; overflow-wrap: anywhere; }
+
+/* Attrition risk */
+.risk { border: 1.5px solid #C9DEDC; border-radius: 14px; padding: 1.1rem 1.2rem; }
+.risk-top { display: flex; align-items: baseline; gap: .7rem; flex-wrap: wrap; }
+.risk-score { font-family: Bricolage, sans-serif; font-size: 2.6rem; font-weight: 700; line-height: 1; }
+.level { border-radius: 99px; padding: .15rem .75rem; font-weight: 650; font-size: .95rem; }
+.level.HIGH { background: #FCEBE6; color: #8A3420; } .level.MEDIUM { background: #FFF3D6; color: #6B4300; } .level.LOW { background: #E6F4EC; color: #1E6B45; }
+.scale { position: relative; height: 12px; margin: 1.1rem 0 1.7rem; display: flex; gap: 2px; }
+.scale span { display: block; height: 100%; } .scale .l { background: #A9D8BD; border-radius: 6px 0 0 6px; } .scale .m { background: #FFD98A; } .scale .h { background: #EBA592; border-radius: 0 6px 6px 0; }
+.scale i { position: absolute; top: -5px; width: 6px; height: 22px; margin-left: -3px; background: #14302F; border-radius: 3px; box-shadow: 0 0 0 2px #fff; }
+.scale small { position: absolute; top: 18px; font-size: .8rem; color: #45605E; }
+.drivers { width: 100%; border-collapse: collapse; font-size: .93rem; }
+.drivers td, .drivers th { padding: .32rem .4rem .32rem 0; border: 0; vertical-align: middle; text-align: left; font-weight: 400; }
+.drivers thead th { font-size: .82rem; color: #45605E; }
+.drivers .axis { width: 38%; } .track { position: relative; height: 14px; background: linear-gradient(#9DB5B3, #9DB5B3) center / 1px 100% no-repeat; }
+.track b { position: absolute; top: 0; height: 14px; } .track .up { left: 50%; background: #B4432C; border-radius: 0 4px 4px 0; } .track .down { right: 50%; background: #0B7D80; border-radius: 4px 0 0 4px; }
+.caption { font-size: .87rem; color: #45605E; margin: .7rem 0 0; }
+
+/* Meters and tables */
+.meter { margin-bottom: 1rem; } .meter div:first-child { display: flex; justify-content: space-between; gap: 1rem; }
+.bar { height: 10px; background: #D5EAE8; border-radius: 5px; margin: .3rem 0 .25rem; overflow: hidden; } .bar b { display: block; height: 100%; background: #0B6B6B; border-radius: 0 4px 4px 0; }
+.meter small { color: #45605E; font-size: .86rem; }
+.grid { width: 100%; border-collapse: collapse; } .scroll { overflow-x: auto; }
+.grid th { text-align: left; font-size: .88rem; color: #45605E; font-weight: 500; padding: .5rem 1rem .5rem 0; border: 0; border-bottom: 1px solid #C9DEDC; }
+.grid td { padding: .75rem 1rem .75rem 0; border: 0; border-bottom: 1px solid #E3EEED; font-variant-numeric: tabular-nums; min-width: 7.5rem; }
+.grid td:first-child { font-weight: 650; } .grid .bar { background: none; margin: .3rem 0 0; }
+.grid.small td, .grid.small th { padding: .5rem .7rem .5rem 0; min-width: 0; font-size: .93rem; }
+.clause { max-width: 46rem; margin: 0 0 1.1rem; } .clause h4 { margin: 0 0 .15rem; padding: 0; font-size: 1.02rem; } .clause p { margin: 0; } .clause code { color: #0B6B6B; background: #E3F3F1; border-radius: 6px; padding: .1rem .4rem; font: 650 .82rem Atkinson, sans-serif; margin-right: .5rem; }
+.person { display: flex; align-items: center; gap: 1rem; margin-bottom: .6rem; } .person h2 { padding: 0; margin: 0; } .person p { margin: 0; color: #45605E; }
+.initials { flex: none; width: 3.6rem; height: 3.6rem; border-radius: 50%; display: grid; place-items: center; background: #0C3B40; color: #FFD56B; font: 700 1.25rem Bricolage, sans-serif; }
+
+@media (max-width: 640px) { [data-testid="stColumn"]:has(> div .st-key-panel) { position: static; max-height: none; } .asked { max-width: 100%; } .drivers .axis { width: 30%; } [class*="st-key-starter"] button { min-height: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

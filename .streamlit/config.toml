@@ -1,0 +1,46 @@
+[server]
+headless = true
+enableStaticServing = true
+maxUploadSize = 1
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = "none"
+
+[theme]
+base = "light"
+primaryColor = "#0B6B6B"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EDF6F5"
+textColor = "#14302F"
+linkColor = "#0B6B6B"
+borderColor = "#C9DEDC"
+baseRadius = "10px"
+buttonRadius = "10px"
+showWidgetBorder = true
+font = "Atkinson"
+headingFont = "Bricolage"
+baseFontSize = 17
+headingFontSizes = ["2.1rem", "1.5rem", "1.2rem", "1.05rem"]
+headingFontWeights = [700, 650, 650, 650]
+
+[[theme.fontFaces]]
+family = "Atkinson"
+url = "app/static/fonts/atkinson.woff2"
+weight = "200 800"
+
+[[theme.fontFaces]]
+family = "Bricolage"
+url = "app/static/fonts/bricolage.woff2"
+weight = "200 800"
+
+[theme.sidebar]
+backgroundColor = "#0C3B40"
+secondaryBackgroundColor = "#15525A"
+textColor = "#EAF7F6"
+borderColor = "#2A6870"
+linkColor = "#FFD56B"
+primaryColor = "#FFC94D"
