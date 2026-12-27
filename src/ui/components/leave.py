@@ -1,8 +1,28 @@
 """Leave balance meters and the confirmation card."""
 
+from copy import deepcopy
+
 import streamlit as st
 
 from ui.components.words import LEAVE, days, facts, nice_date
+
+
+def latest_balance(trace: list[dict]) -> dict | None:
+    """The last balance looked up, moved on by any leave saved after that lookup."""
+    balance = None
+    for step in trace:
+        if step["status"] != "OK":
+            continue
+        if step["tool"] == "get_leave_balance":
+            balance = deepcopy(step["output"])
+        elif step["tool"] == "save_leave_request" and balance:
+            saved = step["output"]
+            same_year = saved["start_date"].startswith(str(balance["year"]))
+            if same_year and saved["employee_id"] == balance["employee_id"]:
+                kind = balance[saved["leave_type"].lower()]
+                kind["remaining"] = saved["balance_after"]
+                kind["pending" if saved["approval_required"] else "used"] += saved["working_days"]
+    return balance
 
 
 def balance_meters(balance: dict) -> None:

@@ -8,7 +8,7 @@ import streamlit as st
 
 from ui import api_client
 from ui.api_client import ServiceError
-from ui.components.leave import balance_meters, confirmation_card
+from ui.components.leave import balance_meters, confirmation_card, latest_balance
 from ui.components.panel import steps_and_sources
 from ui.components.risk import risk_card
 from ui.components.words import doing_label, done_label
@@ -86,10 +86,9 @@ def show_turn(turn: dict, is_last: bool) -> None:
     if turn["prediction"]:
         risk_card(turn["prediction"])
     st.markdown(answer_markdown(turn["answer"]))
-    balances = [s["output"] for s in turn["trace"] if s["tool"] == "get_leave_balance" and s["status"] == "OK"]
-    if balances:
+    if balance := latest_balance(turn["trace"]):
         with st.container(border=True):
-            balance_meters(balances[-1])
+            balance_meters(balance)
 
     records = sum(s["tool"] != "search_hr_policy" and s["status"] == "OK" for s in turn["trace"])
     clauses, problems = len(turn["citations"]), turn["grounding"].get("problems", [])

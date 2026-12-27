@@ -5,6 +5,7 @@ from streamlit.testing.v1 import AppTest
 
 from tests.conftest import ROOT
 from ui import api_client
+from ui.components.leave import latest_balance
 
 
 @pytest.fixture
@@ -41,3 +42,18 @@ def test_other_pages_render(app, page):
     app.switch_page(f"views/{page}.py").run()
     assert not app.exception
     assert not app.error
+
+
+@pytest.mark.parametrize("length", [2, 3])  # approved straight away, and waiting for the manager
+def test_balance_card_includes_the_leave_just_saved(hr_api, length):
+    url = "/employees/EMP-1042/leave-balance"
+    body = {"employee_id": "EMP-1042", "leave_type": "ANNUAL", "start_date": "2026-12-28", "working_days": length}
+    before = hr_api.get(url).json()
+    saved = hr_api.post("/leave-requests", json=body, headers={"Idempotency-Key": f"card-{length}"}).json()
+    trace = [
+        {"tool": "get_leave_balance", "status": "OK", "output": before},
+        {"tool": "save_leave_request", "status": "OK", "output": saved},
+    ]
+    after = hr_api.get(url).json()
+    assert after != before
+    assert latest_balance(trace) == after
