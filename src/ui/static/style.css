@@ -68,3 +68,13 @@ dl.facts { padding: 0 !important; margin: 0 !important; display: grid; grid-temp
 
 @media (max-width: 640px) { [data-testid="stColumn"]:has(> div .st-key-panel) { position: static; max-height: none; } .asked { max-width: 100%; } .drivers .axis { width: 30%; } [class*="st-key-starter"] button { min-height: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* Streamlit opens the sidebar pop-up with the sidebar's dark background but the page's dark
+   text. Give it the page's own light colours, so everything in it is readable. */
+[data-testid="stPopoverBody"] { background: #fff !important; border-color: #C9DEDC !important; max-width: 22rem; }
+[data-testid="stPopoverBody"] button { background: #fff !important; border-color: #0B6B6B !important; color: #0B6B6B !important; }
+[data-testid="stPopoverBody"] button:hover { background: #EDF6F5 !important; }
+
+/* Built-in greys and code colours that are too pale on white */
+[data-testid="stTopNavLink"] [data-testid="stIconMaterial"], header a [data-testid="stIconMaterial"] { color: #45605E !important; }
+[data-testid="stJson"] .variable-value, [data-testid="stJson"] .variable-value * { color: #0B5C5C !important; background: transparent !important; }

@@ -12,57 +12,35 @@ Three words first:
 
 Azure gives each subscription 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests free every month ([pricing](https://azure.microsoft.com/en-us/pricing/details/container-apps/)). This app uses 1 vCPU and 2 GiB, so that is 50 hours of running time a month. It stops by itself when nobody has it open, and a stopped app costs nothing. An open browser tab keeps it running, so close the tab when you finish. OpenAI use is billed separately by OpenAI.
 
-## 1. Publish the image
+## Go live
 
-1. Push this project to a public GitHub repository, on the `main` branch.
-2. Open the **Actions** tab and wait for **Test and publish** to turn green.
-3. On your GitHub profile, open **Packages**, then this package, then **Package settings**, and change its visibility to **Public**.
+The `main` branch publishes a public image on GitHub after every change that passes the tests, so there is nothing to build.
 
-## 2. Create the app
+1. Open <https://shell.azure.com>, sign in and choose **Bash**. If it asks about storage, choose **No storage account required** and your subscription.
+2. Paste this line and press Enter:
 
-Open <https://shell.azure.com> and choose **Bash**. Nothing needs to be installed. Change the image name on the first line to your GitHub name and repository, in small letters.
+   ```bash
+   bash <(curl -fsSL https://raw.githubusercontent.com/mahesh545443/agentic-ai-hr-management-system/main/deploy/azure.sh)
+   ```
 
-```bash
-IMAGE=ghcr.io/your-github-name/your-repository:latest
-REGION=centralindia
+3. Paste your OpenAI key when it asks. The key stays hidden while you paste it. It is stored as an Azure secret, not in the image or in GitHub.
 
-read -rsp "Paste your OpenAI key, then press Enter: " OPENAI_KEY; echo
+After a few minutes it prints your `https://` address. The first page after a quiet period is slow, because the container has to start.
 
-az extension add --name containerapp --upgrade
-az provider register --namespace Microsoft.App --wait
+[deploy/azure.sh](../deploy/azure.sh) is short and commented. It creates one resource group, one Container Apps environment without paid logs, and one app with 1 vCPU, 2 GiB, and between zero and one running copies.
 
-az group create --name hr-demo --location $REGION
-az containerapp env create --name hr-env --resource-group hr-demo --location $REGION --logs-destination none
+## Update it later
 
-az containerapp create --name hr-assistant --resource-group hr-demo --environment hr-env \
-  --image $IMAGE --ingress external --target-port 8501 \
-  --cpu 1 --memory 2Gi --min-replicas 0 --max-replicas 1 \
-  --secrets openai-key="$OPENAI_KEY" \
-  --env-vars OPENAI_API_KEY=secretref:openai-key \
-  --query properties.configuration.ingress.fqdn --output tsv
-```
-
-The last line printed is your address. Open it with `https://` in front. The first page after a quiet period is slow, because the container has to start.
-
-The key is stored as an Azure secret. It is not in the image or in GitHub.
-
-## 3. Update it later
-
-After GitHub has published a new image:
-
-```bash
-az containerapp update --name hr-assistant --resource-group hr-demo --image $IMAGE \
-  --revision-suffix "v$(date +%s)"
-```
+Run the same line again. It notices the existing app and starts the newest version.
 
 ## If something goes wrong
 
 | You see | Do this |
 | --- | --- |
-| The region is not allowed | Student accounts allow only some regions. Try `southeastasia` or `eastus` |
+| Every region is refused | Some accounts allow only certain regions. Put an allowed one in front: `REGIONS="uaenorth" bash <(curl ...)` |
 | The image cannot be pulled | Make the GitHub package public, and check that the name is in small letters |
 | The page does not open | Run `az containerapp logs show --name hr-assistant --resource-group hr-demo --follow` |
-| Answers say "basic mode" | The key is missing or was not accepted. Delete the app and create it again with the right key |
+| Answers say "basic mode" | The key is missing or was not accepted. Run the same line again with the right key |
 
 ## Remove everything
 

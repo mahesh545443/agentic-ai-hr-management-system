@@ -131,7 +131,7 @@ The search cut-off was chosen with these same questions, so expect slightly lowe
 | Model | Result on 2026-12-27 |
 | --- | --- |
 | Qwen 3.5, 4 billion parameters, running locally on a CPU | 4 of 4 passed in one run |
-| OpenAI `gpt-6.2-sol` | Not run yet, needs a key |
+| OpenAI `gpt-6.2-sol` | All four buttons answered in the app on Windows. The automatic check has not been run with it yet |
 | Gemini `gemini-3.5-flash-lite` | Not run yet, needs a key |
 
 An earlier run with the same local model passed 3 of 4. It searched the handbook before it had the risk score, so the instructions now spell out that order. Language models vary, so run the check a few times before a demo.
