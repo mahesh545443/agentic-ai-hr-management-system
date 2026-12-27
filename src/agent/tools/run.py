@@ -1,6 +1,9 @@
 """Run one tool call and return plain data. Errors are data too, so the agent can explain them."""
 
+import re
+import unicodedata
 from collections.abc import Callable
+from difflib import get_close_matches
 
 from pydantic import ValidationError
 
@@ -12,6 +15,34 @@ from rag.retrieve import search
 
 def error(code: str, message: str, **details) -> dict:
     return {"error": {"code": code, "message": message, "details": details}}
+
+
+def find_employee(name: str) -> str | dict:
+    """Turn a name into an employee ID, or an error that says what to ask the user."""
+    people = get_hr_client().get("/employees")
+    if "error" in people:
+        return people
+    wanted = _plain(name).split()
+    if not wanted:
+        return error("INVALID_INPUT", "Give an employee ID such as EMP-1042, or a name.")
+    matches = [p for p in people if all(word in _plain(p["name"]).split() for word in wanted)]
+    if len(matches) == 1:
+        return matches[0]["employee_id"]
+    if matches:
+        options = ", ".join(f"{p['name']} ({p['employee_id']}, {p['department']})" for p in matches)
+        return error("NAME_NOT_UNIQUE", f"More than one person is called {name}: {options}. Ask which one.")
+    names = {_plain(p["name"]): p for p in people}
+    close = [names[n] for n in get_close_matches(" ".join(wanted), names, n=2, cutoff=0.75)]
+    hint = (
+        " Ask if they meant " + " or ".join(f"{p['name']} ({p['employee_id']})" for p in close) + "." if close else ""
+    )
+    return error("EMPLOYEE_NOT_FOUND", f"No employee is called {name}.{hint}")
+
+
+def _plain(name: str) -> str:
+    """Lower case without accents, so "Tomas" finds "Tomás"."""
+    letters = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    return " ".join(re.findall(r"[a-z]+", letters.lower()))
 
 
 def get_employee(args: dict, _profiles: dict) -> dict:
@@ -71,6 +102,11 @@ def run_tool(name: str, raw_args: dict, profiles: dict) -> tuple[dict, dict]:
     except ValidationError as exc:
         problems = "; ".join(f"{e['loc'][0] if e['loc'] else 'input'}: {e['msg']}" for e in exc.errors())
         return raw_args, error("INVALID_INPUT", problems)
+    if "employee_id" in args and not re.fullmatch(r"EMP-\d{4}", args["employee_id"]):
+        found = find_employee(args["employee_id"])
+        if isinstance(found, dict):
+            return args, found
+        args["employee_id"] = found
     return args, RUNNERS[name](args, profiles)
 
 

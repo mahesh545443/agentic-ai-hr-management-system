@@ -4,6 +4,7 @@ There is deliberately no tool that changes pay, approves leave or edits a record
 cannot talk the agent into doing something it has no tool for.
 """
 
+import re
 from datetime import date
 from typing import Annotated, Literal
 
@@ -11,8 +12,12 @@ from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, BeforeValidator, Field
 
 
-def _clean_id(value: object) -> object:
-    return value.strip().upper() if isinstance(value, str) else value
+def _clean_employee(value: object) -> object:
+    """EMP-1042 from "emp 1042" or "EMP1042". Anything else is treated as a name."""
+    if not isinstance(value, str):
+        return value
+    found = re.fullmatch(r"emp[\s_-]*(\d{4})", value.strip(), re.I)
+    return f"EMP-{found[1]}" if found else value.strip()
 
 
 def _upper(value: object) -> object:
@@ -21,8 +26,8 @@ def _upper(value: object) -> object:
 
 EmployeeId = Annotated[
     str,
-    BeforeValidator(_clean_id),
-    Field(pattern=r"^EMP-\d{4}$", description="Employee ID such as EMP-1042"),
+    BeforeValidator(_clean_employee),
+    Field(min_length=2, max_length=80, description="Employee ID such as EMP-1042, or the employee's name"),
 ]
 
 

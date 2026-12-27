@@ -49,7 +49,7 @@ def confirmation_card(preview: dict) -> bool | None:
         same_day = preview["start_date"] == preview["end_date"]
         st.html(
             facts([
-                ("Employee", preview["employee_id"]),
+                ("Employee", f"{preview.get('employee_name', '')} ({preview['employee_id']})".strip()),
                 ("Type", LEAVE[preview["leave_type"]]),
                 ("Dates", nice_date(preview["start_date"]) if same_day
                  else f"{nice_date(preview['start_date'])} to {nice_date(preview['end_date'])}"),

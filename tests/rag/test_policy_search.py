@@ -40,6 +40,12 @@ def test_finds_the_right_clause_with_its_source(question, expected):
     assert found[expected].doc_title and found[expected].text == clause(expected)
 
 
+def test_an_exception_comes_back_with_its_rule():
+    """Asked on the live link, this once found only the annual leave rule and missed the one for sick leave."""
+    found = search("How many unused sick leave days can be carried forward to next year?")
+    assert {"LEAVE-4.1", "LEAVE-4.3"} <= {p.source_id for p in found}
+
+
 def test_unrelated_question_returns_nothing():
     assert search("What is the capital of France?") == []
 

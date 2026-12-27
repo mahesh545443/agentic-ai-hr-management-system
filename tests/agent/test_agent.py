@@ -8,9 +8,11 @@ import pytest
 from langchain_core.messages import AIMessage
 
 import agent.graph
+import agent.tools.run
 from agent import grounding
 from agent.hr_client import HRClient
 from agent.prompts import system_prompt
+from agent.tools.run import run_tool
 
 
 class ScriptedModel:
@@ -240,3 +242,22 @@ def test_openai_requests_are_not_stored(settings, monkeypatch):
     assert payload["store"] is False
     assert payload["reasoning"] == {"effort": "low"}
     assert {t["name"] for t in payload["tools"]} == {t.name for t in TOOLS}
+
+
+@pytest.mark.parametrize("name", ["EMP-1005", "emp 1005", "Tomás Herrera", "tomas herrera", "Herrera"])
+def test_tools_accept_an_id_or_a_name(agent_api, name):
+    args, result = run_tool("get_employee", {"employee_id": name}, {})
+    assert args["employee_id"] == "EMP-1005" and result["name"] == "Tomás Herrera"
+
+
+def test_unclear_names_are_never_guessed(agent_api, monkeypatch):
+    _, close = run_tool("get_leave_balance", {"employee_id": "Arjun Mehtaa"}, {})
+    assert close["error"]["code"] == "EMPLOYEE_NOT_FOUND" and "Arjun Mehta (EMP-1042)" in close["error"]["message"]
+
+    twins = [{"employee_id": f"EMP-200{n}", "name": f"Asha {last}", "department": "Sales"}
+             for n, last in enumerate(("Rao", "Nair"))]  # fmt: skip
+    people = httpx.MockTransport(lambda _: httpx.Response(200, json=twins))
+    client = HRClient(httpx.Client(transport=people, base_url="http://hr"))
+    monkeypatch.setattr(agent.tools.run, "get_hr_client", lambda: client)
+    _, both = run_tool("get_leave_balance", {"employee_id": "Asha"}, {})
+    assert both["error"]["code"] == "NAME_NOT_UNIQUE" and "EMP-2001" in both["error"]["message"]

@@ -39,7 +39,7 @@ def steps_and_sources(turn: dict) -> None:
     with st.container(key="panel"):
         st.markdown("### How this answer was made")
         if not turn["trace"]:
-            st.write("No records or policies were needed for this answer.")
+            st.write("This answer needed no new lookup.")
         for number, step in enumerate(turn["trace"], start=1):
             label = "Leave request not saved" if step["status"] == "DECLINED" else done_label(step["tool"])
             if step["tool"] == "search_hr_policy":

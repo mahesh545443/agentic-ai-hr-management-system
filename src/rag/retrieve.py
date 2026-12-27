@@ -12,6 +12,7 @@ from rag.ingest import build_index
 
 RRF_K = 60  # standard constant for reciprocal rank fusion
 CANDIDATES = 12
+EXPAND_FROM = 2  # the best clauses whose whole section is returned too
 STOPWORDS = set(
     [
         "a",
@@ -119,7 +120,8 @@ class PolicyIndex:
                 fused[chunk_id] = fused.get(chunk_id, 0) + 1 / (RRF_K + rank)
 
         passages: dict[str, Passage] = {}
-        for chunk_id in sorted(fused, key=fused.get, reverse=True):
+
+        def add(chunk_id: str) -> None:
             meta = self.metadata[chunk_id]
             if meta["source_id"] not in passages:
                 passages[meta["source_id"]] = Passage(
@@ -127,8 +129,16 @@ class PolicyIndex:
                     text=meta["body"],
                     score=round(max(0.0, similarity[chunk_id]), 3),
                 )
+
+        for chunk_id in sorted(fused, key=fused.get, reverse=True):
+            add(chunk_id)
             if len(passages) == k:
                 break
+        # A rule and its exceptions sit in the same section, so return the neighbours of the best clauses.
+        sections = {source_id.split(".")[0] for source_id in list(passages)[:EXPAND_FROM]}
+        for chunk_id in by_meaning:
+            if self.metadata[chunk_id]["source_id"].split(".")[0] in sections:
+                add(chunk_id)
         return list(passages.values())
 
 
@@ -143,5 +153,5 @@ def get_index() -> PolicyIndex:
 
 
 def search(query: str, k: int = 5) -> list[Passage]:
-    """Return the k best clauses, or an empty list when the policies do not cover the question."""
+    """Return the k best clauses and the rest of the best sections, or nothing if the policies do not cover it."""
     return get_index().search(query, k) if query.strip() else []

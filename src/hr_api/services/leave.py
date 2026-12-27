@@ -119,7 +119,7 @@ def submit(session: Session, body: LeaveRequestIn, *, dry_run: bool, idempotency
     if not dry_run:
         earlier = session.scalar(select(LeaveRequest).where(LeaveRequest.idempotency_key == idempotency_key))
         if earlier:
-            return _saved(earlier)
+            return _saved(earlier, get_employee(session, earlier.employee_id).name)
 
     employee = get_employee(session, body.employee_id)
     if employee.status != "ACTIVE":
@@ -137,7 +137,8 @@ def submit(session: Session, body: LeaveRequestIn, *, dry_run: bool, idempotency
     if end.year != body.start_date.year:
         raise HRError(
             "INVALID_DATES",
-            "This leave runs into the next leave year. Submit one request for each year.",
+            f"{body.working_days} working days from {body.start_date} would end on {end}, in the next leave year. "
+            "Each leave year needs its own request.",
             start_date=body.start_date.isoformat(),
             end_date=end.isoformat(),
         )
@@ -186,13 +187,14 @@ def submit(session: Session, body: LeaveRequestIn, *, dry_run: bool, idempotency
     if not dry_run:
         session.add(request)
         session.flush()  # assigns request_id
-    return _saved(request)
+    return _saved(request, employee.name)
 
 
-def _saved(row: LeaveRequest) -> LeaveRequestOut:
+def _saved(row: LeaveRequest, employee_name: str) -> LeaveRequestOut:
     return LeaveRequestOut(
         request_id=format_request_id(row.request_id) if row.request_id else None,
         employee_id=row.employee_id,
+        employee_name=employee_name,
         leave_type=row.leave_type,
         start_date=row.start_date,
         end_date=row.end_date,

@@ -70,6 +70,7 @@ class LeaveRequestIn(BaseModel):
 class LeaveRequestOut(BaseModel):
     request_id: str | None
     employee_id: str
+    employee_name: str
     leave_type: LeaveType
     start_date: date
     end_date: date

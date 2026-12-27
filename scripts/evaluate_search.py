@@ -53,11 +53,11 @@ NOT_COVERED = [
 
 def main() -> None:
     index = get_index()
-    first = top5 = 0
+    first = returned = 0
     for question, expected in COVERED.items():
         found = [p.source_id for p in search(question)]
         first += found[:1] == [expected]
-        top5 += expected in found
+        returned += expected in found
         if expected not in found:
             print(f"MISS  {question} (wanted {expected}, got {found})")
     refused = 0
@@ -75,7 +75,7 @@ def main() -> None:
     print(json.dumps({
         "questions": len(COVERED),
         "right_clause_first": f"{first}/{len(COVERED)}",
-        "right_clause_in_top_5": f"{top5}/{len(COVERED)}",
+        "right_clause_returned": f"{returned}/{len(COVERED)}",
         "out_of_scope_refused": f"{refused}/{len(NOT_COVERED)}",
     }, indent=2))  # fmt: skip
 
