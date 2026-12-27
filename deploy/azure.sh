@@ -29,7 +29,50 @@ say "1 of 4  Preparing Azure (this can take a few minutes)"
 az config set extension.use_dynamic_install=yes_without_prompt --only-show-errors
 az provider register --namespace Microsoft.App --wait --only-show-errors
 
-if az containerapp show --name "$APP" --resource-group "$GROUP" --only-show-errors >/dev/null 2>&1; then
+state_of_app() {
+  az containerapp show --name "$APP" --resource-group "$GROUP" \
+    --query properties.provisioningState --output tsv --only-show-errors 2>/dev/null || true
+}
+
+# Delete only what a failed attempt left behind. The app keeps no data that matters.
+remove_broken_app() {
+  local state
+  state=$(state_of_app)
+  if [[ $state && $state != Succeeded ]]; then
+    echo "Removing the unfinished app (state: $state)"
+    az containerapp delete --name "$APP" --resource-group "$GROUP" --yes --only-show-errors --output none || true
+  fi
+}
+
+create_environment() { # name, region
+  az containerapp env create --name "$1" --resource-group "$GROUP" --location "$2" \
+    --logs-destination none --only-show-errors --output none
+}
+
+create_app() { # environment. Azure sometimes answers with an internal error, so try three times.
+  local attempt
+  for attempt in 1 2 3; do
+    if az containerapp create --name "$APP" --resource-group "$GROUP" --environment "$1" \
+      --image "$IMAGE" --ingress external --target-port 8501 \
+      --cpu 1 --memory 2Gi --min-replicas 0 --max-replicas 1 \
+      --secrets "openai-key=$KEY" --env-vars "OPENAI_API_KEY=secretref:openai-key" \
+      --only-show-errors --output none && [[ $(state_of_app) == Succeeded ]]; then
+      return 0
+    fi
+    echo "Attempt $attempt of 3 did not work."
+    remove_broken_app
+    if [[ $attempt != 3 ]]; then sleep "${RETRY_SECONDS:-30}"; fi
+  done
+  return 1
+}
+
+if [[ $(state_of_app) == InProgress ]]; then
+  echo "Azure is still working on the app from the last run. Wait two minutes, then run this again."
+  exit 1
+fi
+remove_broken_app
+
+if [[ $(state_of_app) == Succeeded ]]; then
   say "2 of 4  The app already exists, so it will be updated"
   az containerapp secret set --name "$APP" --resource-group "$GROUP" \
     --secrets "openai-key=$KEY" --only-show-errors --output none
@@ -43,25 +86,37 @@ else
       az group create --name "$GROUP" --location "$region" --only-show-errors --output none && break
     done
   fi
+
   say "2 of 4  Creating the place where the app runs"
-  if ! az containerapp env show --name "$ENVIRONMENT" --resource-group "$GROUP" --only-show-errors >/dev/null 2>&1; then
-    created=""
-    for region in $REGIONS; do
-      echo "Trying $region"
-      if az containerapp env create --name "$ENVIRONMENT" --resource-group "$GROUP" --location "$region" \
-        --logs-destination none --only-show-errors --output none; then
-        created=$region
-        break
-      fi
-    done
-    [[ $created ]] || { echo "Azure refused every region. Copy the last red message above and ask for help."; exit 1; }
+  done="" tried=""
+  # An earlier run may have made this already.
+  read -r old old_region <<<"$(az containerapp env list --resource-group "$GROUP" \
+    --query "[0].[name, location]" --output tsv --only-show-errors 2>/dev/null || true)"
+  if [[ $old ]]; then
+    echo "Using $old in $old_region"
+    say "3 of 4  Starting the app"
+    if create_app "$old"; then done=1; else tried=$(tr '[:upper:]' '[:lower:]' <<<"${old_region// /}"); fi
   fi
-  say "3 of 4  Starting the app"
-  az containerapp create --name "$APP" --resource-group "$GROUP" --environment "$ENVIRONMENT" \
-    --image "$IMAGE" --ingress external --target-port 8501 \
-    --cpu 1 --memory 2Gi --min-replicas 0 --max-replicas 1 \
-    --secrets "openai-key=$KEY" --env-vars "OPENAI_API_KEY=secretref:openai-key" \
-    --only-show-errors --output none
+
+  for region in $REGIONS; do
+    if [[ $done ]]; then break; fi
+    if [[ $region == "$tried" ]]; then continue; fi
+    if [[ $old ]]; then
+      echo "Removing the empty $old, because free accounts allow few of them"
+      az containerapp env delete --name "$old" --resource-group "$GROUP" --yes --only-show-errors --output none || true
+      old=""
+    fi
+    say "Trying $region"
+    if create_environment "$ENVIRONMENT-$region" "$region"; then
+      say "3 of 4  Starting the app"
+      old="$ENVIRONMENT-$region"
+      if create_app "$old"; then done=1; fi
+    fi
+  done
+  if [[ ! $done ]]; then
+    echo "Azure refused every region. Send a screenshot of the red messages above."
+    exit 1
+  fi
 fi
 
 HOST=$(az containerapp show --name "$APP" --resource-group "$GROUP" \
