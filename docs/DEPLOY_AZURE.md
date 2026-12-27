@@ -1,6 +1,6 @@
 # Put the app on a public link with Azure Container Apps
 
-**Status:** the Docker image has been built and run locally. These Azure steps have not been run yet.
+**Status:** running on Azure in Central India since 27 December 2026: <https://hr-assistant.kindmushroom-bfc2fe30.centralindia.azurecontainerapps.io>
 
 Three words first:
 
@@ -37,6 +37,7 @@ Run the same line again. It notices the existing app and starts the newest versi
 
 | You see | Do this |
 | --- | --- |
+| "Internal server error" from Azure | Run the same line again. It removes the failed app, tries three times, then moves to another region |
 | Every region is refused | Some accounts allow only certain regions. Put an allowed one in front: `REGIONS="uaenorth" bash <(curl ...)` |
 | The image cannot be pulled | Make the GitHub package public, and check that the name is in small letters |
 | The page does not open | Run `az containerapp logs show --name hr-assistant --resource-group hr-demo --follow` |

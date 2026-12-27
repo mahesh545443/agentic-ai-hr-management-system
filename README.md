@@ -4,7 +4,7 @@
 
 An HR assistant that does more than chat. Ask a question in plain words, and an AI agent decides which tools it needs: live employee records, a searchable HR handbook, and a machine learning model for attrition risk. Every answer shows the steps and policy clauses behind it, and nothing is saved until a person confirms.
 
-**Live link:** not deployed yet. See [Deploy to Azure](docs/DEPLOY_AZURE.md).
+**Live link:** <https://hr-assistant.kindmushroom-bfc2fe30.centralindia.azurecontainerapps.io>. It sleeps when nobody is using it, so the first page can take a while to open. Deployed with [these Azure steps](docs/DEPLOY_AZURE.md).
 **Cloud design:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ![Attrition risk answer with steps and sources](docs/images/risk.png)
