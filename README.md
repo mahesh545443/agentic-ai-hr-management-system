@@ -83,7 +83,7 @@ API documentation is at <http://localhost:8001/docs> (HR API) and <http://localh
 
 **OpenAI `gpt-6.2-sol` as the default model.** The agent has to chain tools in the right order and follow strict rules about sources, so tool use matters more than raw speed. OpenAI places this model between its flagship and its small models for intelligence and cost. Low reasoning effort keeps replies quick. Change `OPENAI_MODEL` in `.env` to compare another one. Requests are sent with storage turned off. Gemini, or a local model through Ollama, needs only a change in `.env`.
 
-**Hybrid search.** Vectors match meaning ("work from home" finds "remote work") and BM25 matches exact words ("carry-forward"). Their two rankings are merged with reciprocal rank fusion. Embeddings run on your own machine with `all-MiniLM-L6-v2`, so they are free and policy text is not sent away to be indexed.
+**Hybrid search.** Vectors match meaning ("work from home" finds "remote work") and BM25 matches exact words ("carry-forward"). Their two rankings are merged with reciprocal rank fusion. The five best clauses go to the model, plus the rest of the sections the top two came from, because a rule and its exceptions sit side by side. Embeddings run on your own machine with `all-MiniLM-L6-v2`, so they are free and policy text is not sent away to be indexed.
 
 **Logistic regression for attrition.** Each reason is exactly weight × scaled value, and the reasons add up to the score. Gradient boosting was trained as a challenger and did not do better.
 
@@ -119,7 +119,7 @@ Everything below can be reproduced with the command shown.
 | Measure | Result |
 | --- | --- |
 | Right clause ranked first | 17 of 26 |
-| Right clause in the five sent to the model | 24 of 26 |
+| Right clause among those sent to the model | 26 of 26 |
 | Unrelated questions refused by search | 7 of 8 |
 
 The search cut-off was chosen with these same questions, so expect slightly lower numbers on new ones.
