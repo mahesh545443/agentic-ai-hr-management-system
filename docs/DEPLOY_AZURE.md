@@ -2,7 +2,7 @@
 
 **Status:** running on Azure in Central India since 27 December 2026: <https://hr-assistant.kindmushroom-bfc2fe30.centralindia.azurecontainerapps.io>
 
-Three words first:
+A few words you'll see below:
 
 - An **image** is a packed copy of the app with everything it needs.
 - A **container** is that image running.
@@ -10,11 +10,11 @@ Three words first:
 
 ## What it costs
 
-Azure gives each subscription 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests free every month ([pricing](https://azure.microsoft.com/en-us/pricing/details/container-apps/)). This app uses 1 vCPU and 2 GiB, so that is 50 hours of running time a month. It stops by itself when nobody has it open, and a stopped app costs nothing. An open browser tab keeps it running, so close the tab when you finish. OpenAI use is billed separately by OpenAI.
+Azure gives each subscription 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests free every month ([pricing](https://azure.microsoft.com/en-us/pricing/details/container-apps/)). This app uses 1 vCPU and 2 GiB, so that is 50 hours of running time a month. When nobody has it open, it stops by itself and costs nothing. A browser tab left open keeps it running, so close the tab when you're done. OpenAI bills you separately for what the AI uses.
 
 ## Go live
 
-The `main` branch publishes a public image on GitHub after every change that passes the tests, so there is nothing to build.
+You don't need to build anything. Each time a change on `main` passes the tests, GitHub publishes a new public image.
 
 1. Open <https://shell.azure.com>, sign in and choose **Bash**. If it asks about storage, choose **No storage account required** and your subscription.
 2. Paste this line and press Enter:
@@ -23,15 +23,15 @@ The `main` branch publishes a public image on GitHub after every change that pas
    bash <(curl -fsSL https://raw.githubusercontent.com/mahesh545443/agentic-ai-hr-management-system/main/deploy/azure.sh)
    ```
 
-3. Paste your OpenAI key when it asks. The key stays hidden while you paste it. It is stored as an Azure secret, not in the image or in GitHub.
+3. Paste your OpenAI key when it asks. You won't see it on the screen while you paste it. It is saved as an Azure secret and never goes into the image or GitHub.
 
-After a few minutes it prints your `https://` address. The first page after a quiet period is slow, because the container has to start.
+After a few minutes it prints your `https://` address. If nobody has used the app for a while, the first page is slow because the container has to start.
 
-[deploy/azure.sh](../deploy/azure.sh) is short and commented. It creates one resource group, one Container Apps environment without paid logs, and one app with 1 vCPU, 2 GiB, and between zero and one running copies.
+[deploy/azure.sh](../deploy/azure.sh) is a short script with comments. It creates one resource group, one Container Apps environment without paid logs, and one app with 1 vCPU, 2 GiB, and between zero and one running copies.
 
 ## Update it later
 
-Run the same line again. It notices the existing app and starts the newest version.
+Run the same line again. It finds the app you already have and starts the newest version.
 
 ## If something goes wrong
 
