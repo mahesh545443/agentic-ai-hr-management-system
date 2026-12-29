@@ -4,7 +4,8 @@
 
 This is an HR assistant you can ask questions in plain English. Behind the chat, an AI agent works out what it needs to look up. It can read employee records, search the HR handbook, and use a machine learning model to estimate how likely someone is to leave. With each answer you can see the steps it took and the policy clauses it used. If a question leads to a change, such as a leave request, nothing is saved until you confirm it.
 
-**Live link:** <https://hr-assistant.kindmushroom-bfc2fe30.centralindia.azurecontainerapps.io>. It sleeps when nobody is using it, so give the first page a little time to open. The deployment steps are in [docs/DEPLOY_AZURE.md](docs/DEPLOY_AZURE.md).
+**Live link:** <https://hr-assistant.kindmushroom-bfc2fe30.centralindia.azurecontainerapps.io>. It sleeps when nobody is using it, so give the first page a little time to open. The deployment steps are in [docs/DEPLOY_AZURE.md](docs/DEPLOY_AZURE.md).<br>
+**Demo video:** [watch the walkthrough](https://github.com/mahesh545443/agentic-ai-hr-management-system/blob/main/docs/demo-video.mp4) (2 min 38 s, captions, no sound)<br>
 **Cloud design:** [ARCHITECTURE.md](ARCHITECTURE.md), also as a [PDF](ARCHITECTURE.pdf)
 
 ![Attrition risk answer with steps and sources](docs/images/risk.png)
